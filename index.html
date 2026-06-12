@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ProxyLens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#080A0C;
+  --bg1:#0E1117;
+  --bg2:#141820;
+  --bg3:#1C2130;
+  --border:#1E2535;
+  --border2:#252D3D;
+  --text:#E2E8F0;
+  --text2:#8892A4;
+  --text3:#4A5568;
+  --accent:#6366F1;
+  --accent-hover:#818CF8;
+  --accent-dim:rgba(99,102,241,0.1);
+  --accent-border:rgba(99,102,241,0.3);
+  --green:#22C55E;
+  --green-dim:rgba(34,197,94,0.08);
+  --green-border:rgba(34,197,94,0.25);
+  --red:#EF4444;
+  --red-dim:rgba(239,68,68,0.08);
+  --red-border:rgba(239,68,68,0.25);
+  --amber:#F59E0B;
+  --amber-dim:rgba(245,158,11,0.08);
+  --amber-border:rgba(245,158,11,0.25);
+  --cyan:#06B6D4;
+  --sidebar:220px;
+  --topbar:48px;
+  --font:Inter,system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:4px;
+  --r2:6px;
+}
+html,body{height:100%;background:var(--bg0);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border2)}
+
+/* ── LAYOUT ── */
+.shell{display:flex;flex-direction:column;height:100vh}
+.topbar{height:var(--topbar);display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--border);background:var(--bg1);flex-shrink:0;gap:0}
+.logo{display:flex;align-items:center;gap:8px;width:var(--sidebar);flex-shrink:0;border-right:1px solid var(--border);margin-right:0;padding-right:16px;height:100%}
+.logo-mark{width:22px;height:22px;background:var(--accent);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:12px;height:12px;fill:#fff}
+.logo-text{font-size:13px;font-weight:700;letter-spacing:-0.3px;color:var(--text)}
+.logo-text span{color:var(--text2);font-weight:400}
+.topbar-center{flex:1;display:flex;align-items:center;gap:12px;padding:0 20px}
+.server-url-badge{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:pointer;transition:border-color .15s}
+.server-url-badge:hover{border-color:var(--border2)}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background .3s}
+.pulse-dot.online{background:var(--green);animation:pulse-glow 2s infinite}
+.pulse-dot.error{background:var(--red)}
+@keyframes pulse-glow{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.4)}50%{opacity:.7;box-shadow:0 0 0 4px rgba(34,197,94,0)}}
+.topbar-right{display:flex;align-items:center;gap:8px;padding:0 16px;border-left:1px solid var(--border);height:100%}
+.body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:var(--sidebar);background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;padding:8px 0}
+.nav-section-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;padding:12px 16px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 16px;cursor:pointer;color:var(--text2);font-size:12.5px;font-weight:500;transition:all .1s;user-select:none;position:relative;border-left:2px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--bg2)}
+.nav-item.active{color:var(--text);background:var(--accent-dim);border-left-color:var(--accent)}
+.nav-icon{width:16px;height:16px;flex-shrink:0;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+.nav-badge{margin-left:auto;font-size:10px;font-family:var(--mono);background:var(--bg3);color:var(--text2);padding:1px 6px;border-radius:10px}
+.nav-badge.live{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.sidebar-spacer{flex:1}
+.sidebar-bottom{padding:8px 0;border-top:1px solid var(--border)}
+.content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.page{display:none;flex-direction:column;flex:1;overflow:hidden}
+.page.active{display:flex}
+
+/* ── PAGE CHROME ── */
+.page-header{padding:20px 24px 0;flex-shrink:0}
+.page-title{font-size:16px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.page-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.page-actions{display:flex;align-items:center;gap:8px}
+.page-header-row{display:flex;align-items:flex-start;justify-content:space-between}
+.page-body{padding:16px 24px 24px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+
+/* ── COMPONENTS ── */
+.card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r2)}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;min-height:42px}
+.card-title{font-size:12px;font-weight:600;color:var(--text);letter-spacing:.1px}
+.card-subtitle{font-size:11px;color:var(--text2);margin-left:auto}
+.card-body{padding:16px}
+.card-footer{padding:10px 16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;gap:8px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;height:30px;border-radius:var(--r);border:none;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:500;transition:all .15s;white-space:nowrap;letter-spacing:.1px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-default{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-default:hover{background:var(--border2);border-color:var(--text3)}
+.btn-ghost{background:transparent;color:var(--text2);padding:0 8px}
+.btn-ghost:hover{color:var(--text);background:var(--bg2)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.btn-danger:hover{background:rgba(239,68,68,.15)}
+.btn-sm{height:26px;font-size:11px;padding:0 10px}
+.btn-xs{height:22px;font-size:11px;padding:0 8px}
+.btn-icon{width:30px;padding:0}
+.btn-icon.btn-sm{width:26px}
+.btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+
+/* Form */
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.2px}
+.input,.select,.textarea{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font);font-size:12px;padding:0 10px;height:32px;width:100%;outline:none;transition:border-color .15s}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--accent)}
+.input::placeholder,.textarea::placeholder{color:var(--text3)}
+.textarea{height:auto;padding:8px 10px;resize:vertical;font-family:var(--mono);font-size:11.5px;line-height:1.6}
+.select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234A5568'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px;cursor:pointer}
+.input-mono{font-family:var(--mono);font-size:11.5px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:3px;font-size:10.5px;font-weight:600;letter-spacing:.1px}
+.badge-green{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.badge-red{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.badge-amber{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-border)}
+.badge-indigo{background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-border)}
+.badge-muted{background:var(--bg3);color:var(--text2);border:1px solid var(--border2)}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:12px 0}
+.vdivider{width:1px;background:var(--border);align-self:stretch}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{padding:8px 12px;text-align:left;font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg2)}
+.tbl-mono td{font-family:var(--mono);font-size:11.5px}
+
+/* ═══════════════════════════════════
+   DASHBOARD PAGE
+═══════════════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.stat-cell{background:var(--bg1);padding:16px 18px}
+.stat-label{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stat-value{font-size:24px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;color:var(--text);margin-top:4px;line-height:1}
+.stat-sub{font-size:11px;color:var(--text2);margin-top:4px}
+.stat-accent{color:var(--accent)}
+.stat-green{color:var(--green)}
+.stat-red{color:var(--red)}
+.stat-amber{color:var(--amber)}
+
+/* Sparkline */
+.sparkline-wrap{height:48px;position:relative;overflow:hidden}
+.sparkline-svg{width:100%;height:100%}
+
+/* Activity feed */
+.activity-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.activity-item:last-child{border-bottom:none}
+.activity-method{font-family:var(--mono);font-size:10px;font-weight:600;padding:1px 5px;border-radius:2px;flex-shrink:0}
+.method-ok{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.method-err{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.activity-model{font-family:var(--mono);font-size:11.5px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activity-provider{font-size:11px;color:var(--text2);flex-shrink:0}
+.activity-tok{font-family:var(--mono);font-size:11px;color:var(--text3);flex-shrink:0}
+.activity-time{font-family:var(--mono);font-size:10.5px;color:var(--text3);flex-shrink:0;min-width:50px;text-align:right}
+
+/* Server info block */
+.server-block{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 16px}
+.server-indicator{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ═══════════════════════════════════
+   PROVIDERS PAGE
+═══════════════════════════════════ */
+.providers-layout{display:grid;grid-template-columns:260px 1fr;gap:0;flex:1;overflow:hidden}
+.provider-list-panel{border-right:1px solid var(--border);overflow-y:auto;padding:12px 0}
+.provider-list-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;transition:background .1s;border-left:2px solid transparent}
+.provider-list-item:hover{background:var(--bg2)}
+.provider-list-item.active{background:var(--accent-dim);border-left-color:var(--accent)}
+.provider-logo-wrap{width:32px;height:32px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.provider-logo-wrap img{width:20px;height:20px;object-fit:contain}
+.provider-list-name{font-size:12.5px;font-weight:600;color:var(--text)}
+.provider-list-sub{font-size:11px;color:var(--text2)}
+.provider-list-status{margin-left:auto;flex-shrink:0}
+.provider-config-panel{overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.provider-config-header{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.provider-config-logo{width:40px;height:40px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.provider-config-logo img{width:28px;height:28px;object-fit:contain}
+.provider-config-name{font-size:15px;font-weight:700;color:var(--text)}
+.provider-config-url{font-family:var(--mono);font-size:11px;color:var(--text2)}
+
+/* Key list */
+.key-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:6px}
+.key-row.active-key{border-color:var(--accent-border);background:var(--accent-dim)}
+.key-name{font-size:12px;font-weight:600;color:var(--text);min-width:90px}
+.key-val{font-family:var(--mono);font-size:11px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key-actions{display:flex;gap:4px;flex-shrink:0}
+
+/* Model chips */
+.model-chip-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.model-chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--text2)}
+.model-chip.default-model{border-color:var(--accent-border);color:var(--accent)}
+.model-chip-remove{color:var(--text3);cursor:pointer;font-size:13px;line-height:1;margin-left:2px}
+.model-chip-remove:hover{color:var(--red)}
+
+/* ═══════════════════════════════════
+   PLAYGROUND PAGE
+═══════════════════════════════════ */
+.playground-wrap{display:grid;grid-template-columns:280px 1fr;flex:1;overflow:hidden}
+.play-config{border-right:1px solid var(--border);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg1)}
+.play-main{display:flex;flex-direction:column;overflow:hidden}
+.play-topbar{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg1);flex-shrink:0}
+.play-model-label{font-family:var(--mono);font-size:11.5px;color:var(--text2)}
+.play-model-label span{color:var(--text);font-weight:500}
+.chat-area{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg0)}
+.chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--text3)}
+.chat-empty-icon{width:32px;height:32px;border:1px solid var(--border);border-radius:var(--r2);display:flex;align-items:center;justify-content:center}
+.chat-empty-text{font-size:12px}
+.msg{display:flex;gap:10px;max-width:100%}
+.msg-user{flex-direction:row-reverse}
+.msg-avatar{width:24px;height:24px;border-radius:var(--r);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-top:2px;font-family:var(--mono)}
+.msg-user .msg-avatar{background:var(--accent);color:#fff}
+.msg-assistant .msg-avatar{background:var(--bg3);border:1px solid var(--border2);color:var(--text2)}
+.msg-content{max-width:calc(100% - 60px)}
+.msg-user .msg-content{align-items:flex-end;display:flex;flex-direction:column}
+.msg-bubble{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:9px 13px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.msg-user .msg-bubble{background:var(--bg2);border-color:var(--accent-border)}
+.msg-meta-row{display:flex;gap:8px;margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--text3)}
+.msg-user .msg-meta-row{justify-content:flex-end}
+.stream-cursor{display:inline-block;width:6px;height:13px;background:var(--accent);border-radius:1px;animation:blink .9s infinite;margin-left:1px;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.chat-input-wrap{border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:8px;background:var(--bg1)}
+.chat-input-wrap textarea{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);color:var(--text);font-family:var(--font);font-size:12.5px;padding:8px 12px;flex:1;resize:none;outline:none;max-height:100px;line-height:1.5}
+.chat-input-wrap textarea:focus{border-color:var(--accent)}
+.range-row{display:flex;align-items:center;gap:8px}
+.range-row input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer;height:3px}
+.range-val{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:32px;text-align:right}
+.play-section-title{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+
+/* ═══════════════════════════════════
+   LOGS PAGE
+═══════════════════════════════════ */
+.logs-wrap{display:grid;grid-template-columns:1fr 380px;flex:1;overflow:hidden}
+.logs-left{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.logs-filterbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--bg1);flex-shrink:0}
+.logs-filterbar .input{height:28px;font-size:11.5px}
+.logs-filterbar .select{height:28px;font-size:11.5px}
+.logs-list{flex:1;overflow-y:auto}
+.log-row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.log-row:hover{background:var(--bg2)}
+.log-row.selected{background:var(--accent-dim);border-left:2px solid var(--accent)}
+.log-status-badge{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:2px;text-align:center}
+.log-center{min-width:0}
+.log-model{font-family:var(--mono);font-size:11.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-provider-row{display:flex;align-items:center;gap:6px;margin-top:2px}
+.log-provider-name{font-size:11px;color:var(--text2)}
+.log-tok-row{display:flex;gap:8px;margin-top:3px}
+.log-tok{font-family:var(--mono);font-size:10.5px;color:var(--text3)}
+.log-tok span{color:var(--text2)}
+.log-right{text-align:right;flex-shrink:0}
+.log-latency{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.log-time{font-family:var(--mono);font-size:10.5px;color:var(--text3);margin-top:2px}
+.logs-detail{overflow-y:auto;background:var(--bg1)}
+.detail-empty{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--text3)}
+.detail-sec{padding:14px 16px;border-bottom:1px solid var(--border)}
+.detail-sec-title{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.detail-kv{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.detail-k{font-size:11.5px;color:var(--text2)}
+.detail-v{font-size:11.5px;font-family:var(--mono);color:var(--text);font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.code-block{background:var(--bg0);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--text2);white-space:pre-wrap;word-break:break-all;max-height:180px;overflow-y:auto;line-height:1.7}
+.tok-bar{display:flex;height:4px;border-radius:2px;overflow:hidden;gap:1px;margin-top:8px}
+.tok-bar-in{background:var(--accent)}
+.tok-bar-out{background:var(--green)}
+.tok-legend{display:flex;justify-content:space-between;margin-top:5px}
+.tok-legend-item{font-size:10px;font-family:var(--mono)}
+.tok-legend-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+
+/* ═══════════════════════════════════
+   ANALYTICS PAGE
+═══════════════════════════════════ */
+.chart-card{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r2)}
+.chart-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.chart-title{font-size:12px;font-weight:600}
+.chart-body{padding:16px}
+.bar-chart-area{display:flex;align-items:flex-end;gap:4px;height:100px}
+.bc-bar{flex:1;min-width:8px;border-radius:2px 2px 0 0;transition:opacity .15s;cursor:default;position:relative}
+.bc-bar:hover{opacity:.8}
+.bc-labels{display:flex;justify-content:space-between;margin-top:4px}
+.bc-label{font-size:9.5px;color:var(--text3);font-family:var(--mono);flex:1;text-align:center}
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut-legend{display:flex;flex-direction:column;gap:7px;flex:1}
+.donut-legend-item{display:flex;align-items:center;gap:8px}
+.donut-color{width:8px;height:8px;border-radius:1px;flex-shrink:0}
+.donut-label{font-size:11.5px;color:var(--text2);flex:1}
+.donut-pct{font-family:var(--mono);font-size:11px;color:var(--text)}
+.donut-bar-wrap{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:3px}
+.donut-bar-fill{height:100%;border-radius:2px}
+
+/* ═══════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════ */
+.settings-layout{display:grid;grid-template-columns:200px 1fr;gap:0;flex:1;overflow:hidden}
+.settings-nav{border-right:1px solid var(--border);padding:12px 0;overflow-y:auto}
+.settings-nav-item{padding:7px 16px;font-size:12.5px;cursor:pointer;color:var(--text2);font-weight:500;border-left:2px solid transparent;transition:all .1s}
+.settings-nav-item:hover{background:var(--bg2);color:var(--text)}
+.settings-nav-item.active{background:var(--accent-dim);color:var(--accent);border-left-color:var(--accent)}
+.settings-panel{overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:20px}
+.settings-section{display:flex;flex-direction:column;gap:12px}
+.settings-section-title{font-size:12px;font-weight:700;color:var(--text);padding-bottom:8px;border-bottom:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-info{flex:1}
+.setting-label{font-size:12.5px;font-weight:500;color:var(--text)}
+.setting-desc{font-size:11px;color:var(--text2);margin-top:1px}
+.setting-control{flex-shrink:0;margin-left:16px}
+.toggle{width:36px;height:20px;background:var(--bg3);border-radius:10px;cursor:pointer;position:relative;transition:background .2s;border:1px solid var(--border2);flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on::after{transform:translateX(16px)}
+
+/* ═══════════════════════════════════
+   MODALS
+═══════════════════════════════════ */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(3px)}
+.modal{background:var(--bg1);border:1px solid var(--border2);border-radius:var(--r2);width:440px;max-height:80vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.modal-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:13px;font-weight:700;letter-spacing:-.2px}
+.modal-body{padding:18px;display:flex;flex-direction:column;gap:12px}
+.modal-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.hidden{display:none!important}
+
+/* Toast */
+.toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:6px;z-index:300}
+.toast{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:8px;animation:toast-in .2s ease;max-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+@keyframes toast-in{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+.toast-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* Provider logo images in SVG format */
+.prov-img{width:18px;height:18px;object-fit:contain}
+.prov-img-lg{width:26px;height:26px;object-fit:contain}
+
+/* Inline helpers */
+.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-6{gap:6px}.gap-8{gap:8px}.gap-10{gap:10px}.gap-12{gap:12px}.gap-16{gap:16px}.flex-1{flex:1}.flex-col{flex-direction:column}.mt-4{margin-top:4px}.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.text-muted{color:var(--text2)}.text-dim{color:var(--text3)}.text-mono{font-family:var(--mono)}.text-sm{font-size:11.5px}.text-xs{font-size:10.5px}.fw-600{font-weight:600}.text-green{color:var(--green)}.text-red{color:var(--red)}.text-accent{color:var(--accent)}.text-amber{color:var(--amber)}.w-full{width:100%}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:48px 20px;color:var(--text3)}
+.empty-state-text{font-size:12px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div class="logo-text">ProxyLens <span>v1</span></div>
+  </div>
+  <div class="topbar-center">
+    <div class="server-url-badge" onclick="navigate('settings');setSettingsTab('connection')">
+      <div class="pulse-dot" id="statusDot"></div>
+      <span id="statusUrl">http://localhost:4000</span>
+    </div>
+    <span id="statusLabel" class="text-xs text-muted">checking...</span>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-default btn-sm" onclick="checkHealth()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Refresh
+    </button>
+  </div>
+</header>
+
+<div class="body">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="nav-section-label">Overview</div>
+  <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-section-label" style="margin-top:4px">Configure</div>
+  <div class="nav-item" id="nav-providers" onclick="navigate('providers')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+    Providers
+  </div>
+  <div class="nav-section-label" style="margin-top:4px">Test</div>
+  <div class="nav-item" id="nav-playground" onclick="navigate('playground')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5,3 19,12 5,21"/></svg>
+    Playground
+  </div>
+  <div class="nav-section-label" style="margin-top:4px">Monitor</div>
+  <div class="nav-item" id="nav-logs" onclick="navigate('logs')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+    Logs
+    <span class="nav-badge live" id="logsBadge">0</span>
+  </div>
+  <div class="nav-item" id="nav-analytics" onclick="navigate('analytics')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Analytics
+  </div>
+  <div class="sidebar-spacer"></div>
+  <div class="sidebar-bottom">
+    <div class="nav-item" onclick="window.open('https://github.com/Barath1018','_blank')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      GitHub
+    </div>
+    <div class="nav-item" id="nav-settings" onclick="navigate('settings')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Settings
+    </div>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<main class="content">
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div class="page-header-row">
+      <div><div class="page-title">Dashboard</div><div class="page-sub">Live proxy overview</div></div>
+      <div class="page-actions">
+        <button class="btn btn-default btn-sm" onclick="refreshDashboard()">Refresh</button>
+      </div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div class="stat-label">Total Requests</div>
+        <div class="stat-value stat-accent" id="ds-total">0</div>
+        <div class="stat-sub">all time</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Input Tokens</div>
+        <div class="stat-value stat-green" id="ds-input">0</div>
+        <div class="stat-sub">cumulative</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Output Tokens</div>
+        <div class="stat-value" id="ds-output">0</div>
+        <div class="stat-sub">cumulative</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Error Rate</div>
+        <div class="stat-value stat-red" id="ds-errors">0%</div>
+        <div class="stat-sub" id="ds-errors-sub">0 errors</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:16px">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Latency Trend</span>
+          <span class="card-subtitle text-xs text-mono text-dim" id="ds-avg-latency">avg — ms</span>
+        </div>
+        <div class="card-body" style="padding:12px 16px">
+          <div class="sparkline-wrap"><svg class="sparkline-svg" id="sparklineSvg"></svg></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Server</span>
+          <span class="badge" id="serverBadge">checking</span>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+          <div class="detail-kv"><span class="detail-k">Proxy URL</span><span class="detail-v text-mono" id="ds-proxy-url">—</span></div>
+          <div class="detail-kv"><span class="detail-k">Active provider</span><span class="detail-v" id="ds-active-provider">None</span></div>
+          <div class="detail-kv"><span class="detail-k">Providers configured</span><span class="detail-v" id="ds-configured-count">0</span></div>
+          <div class="detail-kv"><span class="detail-k">Last request</span><span class="detail-v text-mono" id="ds-last-req">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Activity</span>
+        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="navigate('logs')">View all</button>
+      </div>
+      <div class="card-body" style="padding:0 16px" id="dashActivity">
+        <div class="empty-state"><div class="empty-state-text">No requests yet</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PROVIDERS ═══════════ -->
+<div class="page" id="page-providers">
+  <div class="page-header">
+    <div class="page-header-row">
+      <div><div class="page-title">Providers</div><div class="page-sub">Configure API keys and models per provider</div></div>
+    </div>
+  </div>
+  <div style="flex:1;display:flex;overflow:hidden;padding-top:16px">
+    <div class="providers-layout" style="flex:1;overflow:hidden">
+      <div class="provider-list-panel" id="providerListPanel"></div>
+      <div class="provider-config-panel" id="providerConfigPanel">
+        <div class="empty-state"><div class="empty-state-text">Select a provider to configure</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PLAYGROUND ═══════════ -->
+<div class="page" id="page-playground">
+  <div class="playground-wrap">
+    <div class="play-config">
+      <div class="play-section-title">Connection</div>
+      <div class="field"><div class="field-label">Provider</div>
+        <select class="select" id="playProvider" onchange="onPlayProviderChange()">
+          <option value="">Select provider</option>
+        </select>
+      </div>
+      <div class="field"><div class="field-label">API Key</div>
+        <select class="select" id="playKey"><option value="">Select key</option></select>
+      </div>
+      <div class="field"><div class="field-label">Model</div>
+        <select class="select" id="playModel"><option value="">Select model</option></select>
+      </div>
+      <div class="divider"></div>
+      <div class="play-section-title">Parameters</div>
+      <div class="field"><div class="field-label">System Prompt</div>
+        <textarea class="textarea" id="playSystem" style="min-height:60px" placeholder="You are a helpful assistant."></textarea>
+      </div>
+      <div class="field">
+        <div class="flex items-center justify-between"><div class="field-label">Temperature</div><span class="range-val" id="tempLabel">0.7</span></div>
+        <input type="range" min="0" max="2" step="0.05" value="0.7" oninput="document.getElementById('tempLabel').textContent=parseFloat(this.value).toFixed(2)" style="width:100%;accent-color:var(--accent);cursor:pointer;margin-top:4px">
+      </div>
+      <div class="field">
+        <div class="flex items-center justify-between"><div class="field-label">Max Tokens</div><span class="range-val" id="maxTokLabel">1024</span></div>
+        <input type="range" min="64" max="8192" step="64" value="1024" oninput="document.getElementById('maxTokLabel').textContent=this.value" style="width:100%;accent-color:var(--accent);cursor:pointer;margin-top:4px">
+      </div>
+      <div class="field">
+        <div class="flex items-center justify-between">
+          <div class="field-label">Streaming</div>
+          <div class="toggle on" id="streamToggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <button class="btn btn-danger btn-sm" onclick="clearChat()" style="align-self:flex-start">Clear chat</button>
+    </div>
+    <div class="play-main">
+      <div class="play-topbar">
+        <div class="play-model-label" id="playHeaderLabel">No model selected</div>
+        <div class="flex items-center gap-8">
+          <span class="badge badge-indigo hidden" id="streamingBadge">streaming</span>
+          <span class="text-xs text-mono text-dim" id="playTokCount"></span>
+        </div>
+      </div>
+      <div class="chat-area" id="chatArea">
+        <div class="chat-empty" id="chatEmpty">
+          <div class="chat-empty-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+          <div class="chat-empty-text">Configure a provider and send a message</div>
+        </div>
+      </div>
+      <div class="chat-input-wrap">
+        <textarea id="chatInput" rows="2" placeholder="Message... (Enter to send, Shift+Enter for newline)" onkeydown="onChatKey(event)"></textarea>
+        <button class="btn btn-primary" id="sendBtn" onclick="sendMessage()" style="align-self:flex-end;height:36px">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ LOGS ═══════════ -->
+<div class="page" id="page-logs">
+  <div class="logs-wrap">
+    <div class="logs-left">
+      <div class="logs-filterbar">
+        <input class="input input-mono" style="flex:1" placeholder="Search model, provider, response..." oninput="filterLogs(this.value)" id="logSearch"/>
+        <select class="select" style="width:120px" id="logProvFilter" onchange="filterLogs()">
+          <option value="">All providers</option>
+        </select>
+        <select class="select" style="width:90px" id="logStatusFilter" onchange="filterLogs()">
+          <option value="">All</option>
+          <option value="success">OK</option>
+          <option value="error">Error</option>
+        </select>
+        <div style="position:relative">
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('deleteLogMenu').classList.toggle('hidden')">Delete</button>
+          <div id="deleteLogMenu" class="hidden" style="position:absolute;top:100%;right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:4px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:140px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" onclick="clearLogs('day')">Last day</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" onclick="clearLogs('week')">Last week</button>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" onclick="clearLogs('month')">Last month</button>
+            <div style="height:1px;background:var(--border);margin:2px 0"></div>
+            <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;color:var(--red)" onclick="clearLogs('all')">Delete all</button>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div class="logs-list" id="logsList">
+        <div class="empty-state"><div class="empty-state-text">No logs yet — send a request in Playground</div></div>
+      </div>
+    </div>
+    <div class="logs-detail" id="logsDetail">
+      <div class="detail-empty">Select a log entry to inspect</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ANALYTICS ═══════════ -->
+<div class="page" id="page-analytics">
+  <div class="page-header">
+    <div class="page-header-row">
+      <div><div class="page-title">Analytics</div><div class="page-sub">Token usage, latency, and request breakdown</div></div>
+      <div class="page-actions"><button class="btn btn-default btn-sm" onclick="refreshAnalytics()">Refresh</button></div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="stat-label">Total Requests</div><div class="stat-value stat-accent" id="an-total">0</div></div>
+      <div class="stat-cell"><div class="stat-label">Avg Latency</div><div class="stat-value" id="an-latency">—</div></div>
+      <div class="stat-cell"><div class="stat-label">Total Tokens</div><div class="stat-value stat-green" id="an-tokens">0</div></div>
+      <div class="stat-cell"><div class="stat-label">Success Rate</div><div class="stat-value stat-green" id="an-success">—</div></div>
+    </div>
+    <div class="grid-2" style="gap:16px">
+      <div class="chart-card">
+        <div class="chart-header"><span class="chart-title">Requests (last 12h)</span></div>
+        <div class="chart-body">
+          <div class="bar-chart-area" id="anBarChart"></div>
+          <div class="bc-labels" id="anBarLabels"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><span class="chart-title">Provider distribution</span></div>
+        <div class="chart-body">
+          <div class="donut-legend" id="anProviderBreakdown"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Model usage</span></div>
+      <table class="tbl" id="anModelTable">
+        <thead><tr><th>Model</th><th>Provider</th><th>Requests</th><th>Input tok</th><th>Output tok</th><th>Avg latency</th></tr></thead>
+        <tbody id="anModelBody"><tr><td colspan="6" style="padding:24px;text-align:center;color:var(--text3)">No data</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Recent errors</span><span class="badge badge-red" id="anErrCount">0</span></div>
+      <div class="card-body" id="anErrorList"><div class="text-sm text-muted">No errors</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ SETTINGS ═══════════ -->
+<div class="page" id="page-settings">
+  <div class="page-header">
+    <div class="page-header-row">
+      <div><div class="page-title">Settings</div><div class="page-sub">Proxy connection and application preferences</div></div>
+    </div>
+  </div>
+  <div style="flex:1;display:flex;overflow:hidden;padding-top:16px">
+    <div class="settings-layout" style="flex:1;overflow:hidden">
+      <div class="settings-nav" id="settingsNav">
+        <div class="settings-nav-item active" onclick="setSettingsTab('connection')" id="stab-connection">Connection</div>
+        <div class="settings-nav-item" onclick="setSettingsTab('appearance')" id="stab-appearance">Appearance</div>
+        <div class="settings-nav-item" onclick="setSettingsTab('data')" id="stab-data">Data & Export</div>
+        <div class="settings-nav-item" onclick="setSettingsTab('about')" id="stab-about">About</div>
+      </div>
+      <div class="settings-panel" id="settingsPanel"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop hidden" id="addKeyModal" onclick="if(event.target===this)closeModal('addKeyModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add API Key</div><button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('addKeyModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><div class="field-label">Key Name</div><input class="input" id="mkName" placeholder="e.g. Production, Personal"></div>
+      <div class="field"><div class="field-label">API Key</div><input class="input input-mono" id="mkVal" type="password" placeholder="sk-..."></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-default btn-sm" onclick="closeModal('addKeyModal')">Cancel</button><button class="btn btn-primary btn-sm" onclick="submitAddKey()">Add Key</button></div>
+  </div>
+</div>
+<div class="modal-backdrop hidden" id="addModelModal" onclick="if(event.target===this)closeModal('addModelModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Model</div><button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('addModelModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><div class="field-label">Model ID</div><input class="input input-mono" id="mmId" placeholder="e.g. gpt-4o, llama-3.3-70b-versatile"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px" id="mmSuggestions"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-default btn-sm" onclick="closeModal('addModelModal')">Cancel</button><button class="btn btn-primary btn-sm" onclick="submitAddModel()">Add</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  PROVIDER DEFINITIONS
+// ══════════════════════════════════════════════════════════════
+const PROVIDERS = [
+  {id:'opencode',   name:'OpenCode',       url:'https://opencode.ai/zen/v1',             noKey:false, defaultModels:['gpt-4o','gpt-4o-mini'],
+   logo:'https://images.seeklogo.com/logo-png/66/2/opencode-logo-png_seeklogo-665459.png'},
+  {id:'openrouter', name:'OpenRouter',     url:'https://openrouter.ai/api/v1',           noKey:false, defaultModels:['openai/gpt-4o','anthropic/claude-3.5-sonnet','meta-llama/llama-3.3-70b-instruct'],
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png',
+   logoSvg:`<svg viewBox="0 0 40 40" width="18" height="18"><text y="28" font-size="28" font-family="Arial" font-weight="700" fill="#7C3AED">OR</text></svg>`},
+  {id:'kimchi',       name:'Kimchi',           url:'https://llm.kimchi.dev/openai/v1',             noKey:false, defaultModels:['kimi-k2','kimi-k2.6','moonshot-v1-8k'],
+   logoSvg:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="10" stroke="#06B6D4" stroke-width="1.5"/><path d="M8 12a4 4 0 0 1 8 0" stroke="#06B6D4" stroke-width="1.5" stroke-linecap="round"/></svg>`},
+  {id:'nvidia',     name:'NVIDIA NIM',     url:'https://integrate.api.nvidia.com/v1',    noKey:false, defaultModels:['meta/llama-3.3-70b-instruct','nvidia/llama-3.1-nemotron-ultra-253b-v1'],
+   logo:'https://upload.wikimedia.org/wikipedia/sco/2/21/Nvidia_logo.svg'},
+  {id:'ollama',     name:'Ollama',         url:'http://localhost:11434/v1',              noKey:true,  defaultModels:['llama3.2','mistral','qwen2.5-coder','deepseek-r1:7b'],
+   logo:'https://ollama.com/public/ollama.png'},
+  {id:'lms',        name:'LM Studio',      url:'http://localhost:1234/v1',              noKey:true,  defaultModels:['local-model'],
+   logo:'https://static.wixstatic.com/media/4b26e8_b812f64facc84068aa3b14ea7a443dfd~mv2.webp/v1/fill/w_568,h_184,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/4b26e8_b812f64facc84068aa3b14ea7a443dfd~mv2.webp'},
+  {id:'groq',       name:'Groq',           url:'https://api.groq.com/openai/v1',        noKey:false, defaultModels:['llama-3.3-70b-versatile','mixtral-8x7b-32768','gemma2-9b-it'],
+   logo:'https://cdn.prod.website-files.com/659a8fd4a81dbc25ea040aaf/660cbf79db94a48f79b3c9c2_Groq_favicon-p-500.png'},
+  {id:'custom',     name:'Custom',         url:'',                                      noKey:false, defaultModels:[],
+   logoSvg:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>`},
+];
+const PROVIDER_COLORS = ['#6366F1','#8B5CF6','#06B6D4','#76B900','#F97316','#EC4899','#22C55E','#94A3B8'];
+
+function providerLogo(p, size='sm') {
+  const dim = size === 'sm' ? 18 : 26;
+  if (p.logo) return `<img src="${p.logo}" width="${dim}" height="${dim}" style="object-fit:contain;max-width:${dim}px;max-height:${dim}px" onerror="this.style.display='none';this.nextSibling&&(this.nextSibling.style.display='flex')">`;
+  if (p.logoSvg) return p.logoSvg;
+  return `<span style="font-size:${size==='sm'?11:13}px;font-weight:700;color:var(--accent)">${p.name.slice(0,2).toUpperCase()}</span>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════════════════════
+const S = {
+  get(k){ try{return JSON.parse(localStorage.getItem('pl2_'+k))}catch{return null} },
+  set(k,v){ localStorage.setItem('pl2_'+k, JSON.stringify(v)) },
+};
+function getState(){
+  return S.get('state') || {
+    selectedProvider: null,
+    providers: {},
+    proxyUrl: 'http://localhost:4000',
+    healthInterval: 10000,
+    theme: 'dark',
+  };
+}
+function setState(fn){ const s=getState(); fn(s); S.set('state',s); }
+function getLogs(){ return S.get('logs') || []; }
+function saveLogs(l){ S.set('logs', l.slice(-1000)); }
+
+async function getServerLogs(){
+  try {
+    const r = await fetch('/api/logs');
+    return await r.json();
+  } catch { return []; }
+}
+async function addServerLog(entry){
+  try { await fetch('/api/logs', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(entry)}); } catch {}
+}
+async function clearServerLogs(period='all'){
+  try { await fetch('/api/logs?'+new URLSearchParams({period}), {method:'DELETE'}); } catch {}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════════════
+let _page = 'dashboard';
+async function navigate(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const nav = document.getElementById('nav-'+page);
+  if(nav) nav.classList.add('active');
+  _page = page;
+  if(page==='dashboard') await refreshDashboard();
+  if(page==='providers') renderProviderList();
+  if(page==='playground') refreshPlaySelects();
+  if(page==='logs') await renderLogs();
+  if(page==='analytics') await refreshAnalytics();
+  if(page==='settings') renderSettings('connection');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  HEALTH CHECK
+// ══════════════════════════════════════════════════════════════
+let _healthTimer = null;
+async function checkHealth(){
+  const s = getState();
+  const url = s.proxyUrl || 'http://localhost:4000';
+  document.getElementById('statusUrl').textContent = url;
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusLabel');
+  const badge = document.getElementById('serverBadge');
+  try {
+    const r = await fetch(url+'/health', {signal:AbortSignal.timeout(3000)});
+    dot.className = 'pulse-dot online';
+    lbl.textContent = 'online';
+    if(badge){ badge.className='badge badge-green'; badge.textContent='Online'; }
+  } catch {
+    // try root
+    try {
+      await fetch(url, {signal:AbortSignal.timeout(3000)});
+      dot.className='pulse-dot online';
+      lbl.textContent='online';
+      if(badge){badge.className='badge badge-green';badge.textContent='Online';}
+    } catch {
+      dot.className='pulse-dot error';
+      lbl.textContent='offline';
+      if(badge){badge.className='badge badge-red';badge.textContent='Offline';}
+    }
+  }
+}
+function startHealthCheck(){
+  if(_healthTimer) clearInterval(_healthTimer);
+  const s = getState();
+  const iv = s.healthInterval||10000;
+  checkHealth();
+  if(iv>0) _healthTimer = setInterval(checkHealth, iv);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════════════════
+async function refreshDashboard(){
+  const logs = await getServerLogs();
+  const s = getState();
+  const total = logs.length;
+  const errors = logs.filter(l=>l.status==='error').length;
+  const inTok = logs.reduce((a,l)=>a+(l.inputTokens||0),0);
+  const outTok = logs.reduce((a,l)=>a+(l.outputTokens||0),0);
+  document.getElementById('ds-total').textContent = total.toLocaleString();
+  document.getElementById('ds-input').textContent = fmtTok(inTok);
+  document.getElementById('ds-output').textContent = fmtTok(outTok);
+  document.getElementById('ds-errors').textContent = total?Math.round(errors/total*100)+'%':'0%';
+  document.getElementById('ds-errors-sub').textContent = errors+' errors';
+  const proxyUrl = s.proxyUrl||'http://localhost:4000';
+  document.getElementById('ds-proxy-url').textContent = proxyUrl;
+  const prov = PROVIDERS.find(p=>p.id===s.selectedProvider);
+  document.getElementById('ds-active-provider').textContent = prov?prov.name:'None';
+  document.getElementById('ds-configured-count').textContent = Object.keys(s.providers).length;
+  const last = logs[logs.length-1];
+  document.getElementById('ds-last-req').textContent = last?relTime(last.ts):'—';
+
+  // Latency sparkline
+  const recent = logs.slice(-24);
+  drawSparkline(recent.map(l=>l.latency||0));
+  const avgLat = recent.length?Math.round(recent.reduce((a,l)=>a+(l.latency||0),0)/recent.length):0;
+  document.getElementById('ds-avg-latency').textContent = avgLat?`avg ${avgLat}ms`:'avg — ms';
+
+  // Activity
+  const act = document.getElementById('dashActivity');
+  const recent10 = logs.slice(-10).reverse();
+  if(!recent10.length){ act.innerHTML='<div class="empty-state"><div class="empty-state-text">No requests yet</div></div>'; return; }
+  act.innerHTML = recent10.map(l=>{
+    const p = PROVIDERS.find(x=>x.id===l.provider);
+    return `<div class="activity-item">
+      <div class="activity-method ${l.status==='error'?'method-err':'method-ok'}">${l.status==='error'?'ERR':'OK'}</div>
+      <div class="activity-model">${l.model}</div>
+      <div class="activity-provider">${p?p.name:l.provider}</div>
+      <div class="activity-tok">↑${l.inputTokens||0} ↓${l.outputTokens||0}</div>
+      <div class="activity-time">${relTime(l.ts)}</div>
+    </div>`;
+  }).join('');
+}
+
+function drawSparkline(values){
+  const svg = document.getElementById('sparklineSvg');
+  if(!svg) return;
+  const w = svg.clientWidth||300; const h = svg.clientHeight||48;
+  if(!values.length){svg.innerHTML='';return;}
+  const max = Math.max(...values,1);
+  const pts = values.map((v,i)=>{
+    const x = (i/(values.length-1||1))*w;
+    const y = h - (v/max)*(h*0.85) - 4;
+    return `${x},${y}`;
+  }).join(' ');
+  svg.innerHTML = `
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
+    <polyline points="0,${h} ${pts} ${w},${h}" fill="url(#spg)" stroke="none" opacity=".15"/>
+    <defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)"/><stop offset="100%" stop-color="transparent"/></linearGradient></defs>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PROVIDERS
+// ══════════════════════════════════════════════════════════════
+let _selProvider = null;
+function renderProviderList(){
+  const s = getState();
+  const panel = document.getElementById('providerListPanel');
+  panel.innerHTML = PROVIDERS.map(p=>{
+    const pc = s.providers[p.id];
+    const configured = pc && pc.keys && pc.keys.length>0;
+    const isActive = s.selectedProvider===p.id;
+    return `<div class="provider-list-item${_selProvider===p.id?' active':''}" onclick="selectProviderConfig('${p.id}')">
+      <div class="provider-logo-wrap">${providerLogo(p,'sm')}</div>
+      <div style="flex:1;min-width:0">
+        <div class="provider-list-name">${p.name}</div>
+        <div class="provider-list-sub">${p.noKey?'Local':'Remote'}</div>
+      </div>
+      <div class="provider-list-status">
+        ${isActive?'<span class="badge badge-indigo">active</span>':configured?'<span class="badge badge-green">ready</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+  if(_selProvider) renderProviderConfig(_selProvider);
+}
+
+function selectProviderConfig(id){
+  _selProvider = id;
+  document.querySelectorAll('.provider-list-item').forEach(el=>el.classList.remove('active'));
+  const items = document.querySelectorAll('.provider-list-item');
+  const idx = PROVIDERS.findIndex(p=>p.id===id);
+  if(items[idx]) items[idx].classList.add('active');
+  renderProviderConfig(id);
+}
+
+function renderProviderConfig(id){
+  const p = PROVIDERS.find(x=>x.id===id);
+  const s = getState();
+  const pc = s.providers[id] || {baseUrl:p.url, keys:[], models:[...p.defaultModels], activeKey:null, defaultModel:p.defaultModels[0]||''};
+  const isActive = s.selectedProvider===id;
+  const panel = document.getElementById('providerConfigPanel');
+  panel.innerHTML = `
+    <div class="provider-config-header">
+      <div class="provider-config-logo">${providerLogo(p,'lg')}</div>
+      <div style="flex:1">
+        <div class="provider-config-name">${p.name}</div>
+        <div class="provider-config-url">${pc.baseUrl||p.url||'No URL set'}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${isActive?'<span class="badge badge-indigo">Active</span>':'<button class="btn btn-default btn-sm" onclick="setActiveProvider(\''+id+'\')">Set active</button>'}
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Base URL</div>
+      <input class="input input-mono" id="cfgUrl" value="${escAttr(pc.baseUrl||p.url||'')}" placeholder="https://api.example.com/v1">
+    </div>
+
+    ${!p.noKey?`
+    <div>
+      <div class="flex items-center justify-between mt-8" style="margin-bottom:8px">
+        <div class="field-label">API Keys</div>
+        <button class="btn btn-default btn-sm" onclick="openAddKey('${id}')">Add key</button>
+      </div>
+      <div id="cfgKeyList">${renderKeyList(pc)}</div>
+      ${pc.keys.length>0?`<div class="field" style="margin-top:8px">
+        <div class="field-label">Active key</div>
+        <select class="select" id="cfgActiveKey" onchange="setActiveKey('${id}',this.value)">
+          ${pc.keys.map(k=>`<option value="${k.name}" ${pc.activeKey===k.name?'selected':''}>${k.name}</option>`).join('')}
+        </select>
+      </div>`:''}
+    </div>
+    `:`<div class="text-sm text-muted">No API key required for local providers.</div>`}
+
+    <div>
+      <div class="flex items-center justify-between mt-8" style="margin-bottom:8px">
+        <div class="field-label">Models</div>
+        <button class="btn btn-default btn-sm" onclick="openAddModel('${id}')">Add model</button>
+      </div>
+      <div class="model-chip-wrap" id="cfgModelList">${renderModelChips(id, pc)}</div>
+      ${pc.models.length>0?`<div class="field" style="margin-top:8px">
+        <div class="field-label">Default model</div>
+        <select class="select" id="cfgDefaultModel" onchange="setDefaultModel('${id}',this.value)">
+          ${pc.models.map(m=>`<option value="${m}" ${pc.defaultModel===m?'selected':''}>${m}</option>`).join('')}
+        </select>
+      </div>`:''}
+    </div>
+
+    <div class="flex justify-between" style="margin-top:8px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="btn btn-danger btn-sm" onclick="resetProviderConfig('${id}')">Reset</button>
+      <button class="btn btn-primary btn-sm" onclick="saveProviderConfig('${id}')">Save</button>
+    </div>
+  `;
+}
+
+function renderKeyList(pc){
+  if(!pc.keys||!pc.keys.length) return '<div class="text-sm text-muted">No keys added</div>';
+  return pc.keys.map((k,i)=>`
+    <div class="key-row ${pc.activeKey===k.name?'active-key':''}">
+      <div class="key-name">${escHtml(k.name)}</div>
+      <div class="key-val">${maskKey(k.value)}</div>
+      ${pc.activeKey===k.name?'<span class="badge badge-indigo" style="font-size:9px">active</span>':''}
+      <div class="key-actions">
+        <button class="btn btn-ghost btn-icon btn-xs" onclick="copyToClip('${encodeURIComponent(k.value)}')" title="Copy">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-icon btn-xs" onclick="removeKey('${_selProvider}',${i})" title="Delete" style="color:var(--red)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderModelChips(id, pc){
+  if(!pc.models||!pc.models.length) return '<span class="text-sm text-muted">No models added</span>';
+  return pc.models.map((m,i)=>`
+    <div class="model-chip ${pc.defaultModel===m?'default-model':''}">
+      ${escHtml(m)}
+      <span class="model-chip-remove" onclick="removeModel('${id}',${i})">×</span>
+    </div>
+  `).join('');
+}
+
+function saveProviderConfig(id){
+  const urlEl = document.getElementById('cfgUrl');
+  if(!urlEl) return;
+  setState(s=>{
+    if(!s.providers[id]){
+      const p=PROVIDERS.find(x=>x.id===id);
+      s.providers[id]={baseUrl:p.url,keys:[],models:[...p.defaultModels],activeKey:null,defaultModel:p.defaultModels[0]||''};
+    }
+    s.providers[id].baseUrl = urlEl.value.trim();
+  });
+  renderProviderList();
+  syncActiveConfig();
+  toast('Configuration saved','green');
+}
+
+async function syncActiveConfig(){
+  const s = getState();
+  const id = s.selectedProvider;
+  if (!id) return;
+  const p = PROVIDERS.find(x => x.id === id);
+  const pc = s.providers[id];
+  const baseUrl = (pc && pc.baseUrl) || (p && p.url) || '';
+  let apiKey = '';
+  if (pc && pc.keys && pc.activeKey) {
+    const k = pc.keys.find(k => k.name === pc.activeKey);
+    if (k) apiKey = k.value;
+  } else if (p && p.noKey) {
+    apiKey = '__none__';
+  }
+  try {
+    await fetch('/api/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ base_url: baseUrl, api_key: apiKey }),
+    });
+  } catch(e) {
+    console.warn('Failed to sync config to server', e);
+  }
+}
+
+function setActiveProvider(id){
+  setState(s=>{ s.selectedProvider=id; });
+  renderProviderList();
+  syncActiveConfig();
+  toast(`${PROVIDERS.find(p=>p.id===id)?.name} set as active provider`,'green');
+}
+
+function setActiveKey(id,name){
+  setState(s=>{ if(s.providers[id]) s.providers[id].activeKey=name; });
+  syncActiveConfig();
+}
+function setDefaultModel(id,m){
+  setState(s=>{ if(s.providers[id]) s.providers[id].defaultModel=m; });
+}
+
+let _addKeyFor='';
+function openAddKey(id){ _addKeyFor=id; document.getElementById('mkName').value=''; document.getElementById('mkVal').value=''; openModal('addKeyModal'); }
+function submitAddKey(){
+  const name=document.getElementById('mkName').value.trim();
+  const val=document.getElementById('mkVal').value.trim();
+  if(!name||!val){toast('Name and key required','red');return;}
+  setState(s=>{
+    if(!s.providers[_addKeyFor]){
+      const p=PROVIDERS.find(x=>x.id===_addKeyFor);
+      s.providers[_addKeyFor]={baseUrl:p.url,keys:[],models:[...p.defaultModels],activeKey:null,defaultModel:''};
+    }
+    if(s.providers[_addKeyFor].keys.find(k=>k.name===name)){toast('Name already exists','red');return;}
+    s.providers[_addKeyFor].keys.push({name,value:val});
+    if(!s.providers[_addKeyFor].activeKey) s.providers[_addKeyFor].activeKey=name;
+  });
+  closeModal('addKeyModal');
+  renderProviderConfig(_addKeyFor);
+  renderProviderList();
+  syncActiveConfig();
+  toast(`Key "${name}" added`,'green');
+}
+function removeKey(id,idx){
+  setState(s=>{
+    s.providers[id].keys.splice(idx,1);
+    if(!s.providers[id].keys.find(k=>k.name===s.providers[id].activeKey))
+      s.providers[id].activeKey=s.providers[id].keys[0]?.name||null;
+  });
+  renderProviderConfig(id);
+  syncActiveConfig();
+}
+
+let _addModelFor='';
+function openAddModel(id){ _addModelFor=id; document.getElementById('mmId').value='';
+  const p=PROVIDERS.find(x=>x.id===id);
+  document.getElementById('mmSuggestions').innerHTML=(p.defaultModels||[]).map(m=>`<button class="btn btn-default btn-xs" onclick="document.getElementById('mmId').value='${m}'">${m}</button>`).join('');
+  openModal('addModelModal');
+}
+function submitAddModel(){
+  const val=document.getElementById('mmId').value.trim();
+  if(!val){toast('Model ID required','red');return;}
+  setState(s=>{
+    if(!s.providers[_addModelFor]) s.providers[_addModelFor]={baseUrl:'',keys:[],models:[],activeKey:null,defaultModel:''};
+    if(!s.providers[_addModelFor].models.includes(val)){
+      s.providers[_addModelFor].models.push(val);
+      if(!s.providers[_addModelFor].defaultModel) s.providers[_addModelFor].defaultModel=val;
+    }
+  });
+  closeModal('addModelModal');
+  renderProviderConfig(_addModelFor);
+  toast(`Model "${val}" added`,'green');
+}
+function removeModel(id,idx){
+  setState(s=>{
+    s.providers[id].models.splice(idx,1);
+    if(!s.providers[id].models.includes(s.providers[id].defaultModel))
+      s.providers[id].defaultModel=s.providers[id].models[0]||'';
+  });
+  renderProviderConfig(id);
+}
+function resetProviderConfig(id){
+  const p=PROVIDERS.find(x=>x.id===id);
+  document.getElementById('cfgUrl').value=p.url||'';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PLAYGROUND
+// ══════════════════════════════════════════════════════════════
+let _chat=[], _totTok={in:0,out:0}, _sending=false;
+function refreshPlaySelects(){
+  const s=getState();
+  const pSel=document.getElementById('playProvider');
+  const configured=PROVIDERS.filter(p=>s.providers[p.id]);
+  pSel.innerHTML='<option value="">Select provider</option>'+configured.map(p=>`<option value="${p.id}" ${s.selectedProvider===p.id?'selected':''}>${p.name}</option>`).join('');
+  if(s.selectedProvider&&s.providers[s.selectedProvider]) fillPlaySelects(s.selectedProvider);
+}
+function onPlayProviderChange(){
+  const id=document.getElementById('playProvider').value;
+  if(id) fillPlaySelects(id);
+}
+function fillPlaySelects(id){
+  const s=getState(); const pc=s.providers[id]; const p=PROVIDERS.find(x=>x.id===id);
+  const kSel=document.getElementById('playKey');
+  const mSel=document.getElementById('playModel');
+  if(p.noKey) kSel.innerHTML='<option value="__none__">No key required</option>';
+  else kSel.innerHTML=(pc?.keys||[]).map(k=>`<option value="${escAttr(k.value)}" ${pc.activeKey===k.name?'selected':''}>${k.name}</option>`).join('')||'<option>No keys configured</option>';
+  mSel.innerHTML=(pc?.models||[]).map(m=>`<option value="${m}" ${pc.defaultModel===m?'selected':''}>${m}</option>`).join('')||'<option>No models</option>';
+  const model=document.getElementById('playModel').value;
+  document.getElementById('playHeaderLabel').innerHTML=`<span>${p.name}</span> <span style="color:var(--text3)">·</span> <span style="color:var(--text)">${model}</span>`;
+}
+function onChatKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+async function sendMessage(){
+  if(_sending) return;
+  const pid=document.getElementById('playProvider').value;
+  const apiKey=document.getElementById('playKey').value;
+  const model=document.getElementById('playModel').value;
+  const system=document.getElementById('playSystem').value.trim();
+  const temp=parseFloat(document.querySelector('[oninput*="tempLabel"]').value);
+  const maxTok=parseInt(document.querySelector('[oninput*="maxTokLabel"]').value);
+  const stream=document.getElementById('streamToggle').classList.contains('on');
+  const userText=document.getElementById('chatInput').value.trim();
+  const s=getState();
+  if(!pid){toast('Select a provider','red');return;}
+  if(!model){toast('Select a model','red');return;}
+  if(!userText) return;
+  const p=PROVIDERS.find(x=>x.id===pid);
+  if(!p.noKey&&(!apiKey||apiKey==='No keys configured')){toast('No API key configured','red');return;}
+  document.getElementById('chatInput').value='';
+  document.getElementById('chatEmpty')?.remove();
+  _chat.push({role:'user',content:userText});
+  appendBubble('user',userText);
+  const body={model,messages:_chat.slice(),max_tokens:maxTok,temperature:temp,stream};
+  if(system) body.system=system;
+  const proxyUrl=s.proxyUrl||'http://localhost:4000';
+  const provDef=PROVIDERS.find(x=>x.id===pid);const pc=s.providers[pid];const baseUrl=(pc&&pc.baseUrl?pc.baseUrl:provDef?provDef.url:'').replace(/\/+$/,'');console.log('[send] pid='+pid+' baseUrl='+baseUrl+' key='+apiKey.slice(0,8));const hdrs={'Content-Type':'application/json','x-api-key':apiKey==='__none__'?'no-key':apiKey};if(baseUrl) hdrs['x-base-url']=baseUrl;
+  const t0=Date.now();
+  _sending=true;
+  document.getElementById('streamingBadge').classList.remove('hidden');
+  document.getElementById('sendBtn').disabled=true;
+  let assBubble=null, assText='', inTok=0, outTok=0, status='success', errMsg='';
+  try{
+    if(stream){
+      assBubble=appendBubble('assistant','',true);
+      const resp=await fetch(`${proxyUrl}/v1/messages`,{method:'POST',headers:hdrs,body:JSON.stringify(body)});
+      if(!resp.ok){const t=await resp.text();throw new Error(t);}
+      const reader=resp.body.getReader(); const dec=new TextDecoder(); let buf='';
+      while(true){
+        const{done,value}=await reader.read(); if(done) break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n'); buf=lines.pop();
+        for(const line of lines){
+          if(!line.startsWith('data:')) continue;
+          const raw=line.slice(5).trim();
+          if(!raw||raw==='[DONE]') continue;
+          try{
+            const ev=JSON.parse(raw);
+            if(ev.type==='content_block_delta'&&ev.delta?.text){assText+=ev.delta.text;updateBubble(assBubble,assText,true);}
+            if(ev.type==='message_start') inTok=ev.message?.usage?.input_tokens||0;
+            if(ev.type==='message_delta') outTok=ev.usage?.output_tokens||0;
+          }catch{}
+        }
+      }
+      updateBubble(assBubble,assText,false);
+    }else{
+      assBubble=appendBubble('assistant','…',false,true);
+      const resp=await fetch(`${proxyUrl}/v1/messages`,{method:'POST',headers:hdrs,body:JSON.stringify(body)});
+      const data=await resp.json();
+      if(!resp.ok) throw new Error(data.error?.message||JSON.stringify(data));
+      assText=data.content?.find(c=>c.type==='text')?.text||'';
+      inTok=data.usage?.input_tokens||0; outTok=data.usage?.output_tokens||0;
+      updateBubble(assBubble,assText,false);
+    }
+    _chat.push({role:'assistant',content:assText});
+    _totTok.in+=inTok; _totTok.out+=outTok;
+    document.getElementById('playTokCount').textContent=`↑${_totTok.in} ↓${_totTok.out}`;
+    if(assBubble){
+      const meta=assBubble.closest('.msg')?.querySelector('.msg-meta-row');
+      if(meta) meta.textContent=`↑${inTok} ↓${outTok} · ${Date.now()-t0}ms`;
+    }
+  }catch(err){
+    status='error'; errMsg=err.message;
+    if(assBubble) updateBubble(assBubble,'[Error] '+err.message,false,true);
+    else appendBubble('assistant','[Error] '+err.message);
+    toast('Request failed','red');
+  }
+  // Save log
+  addLog({ts:new Date().toISOString(),provider:pid,model,status,error:errMsg,latency:Date.now()-t0,inputTokens:inTok,outputTokens:outTok,request:{messages:body.messages,system:body.system,stream,temp,maxTok},response:assText});
+  _sending=false;
+  document.getElementById('streamingBadge').classList.add('hidden');
+  document.getElementById('sendBtn').disabled=false;
+}
+function appendBubble(role,text,streaming=false,dim=false){
+  const area=document.getElementById('chatArea');
+  const d=document.createElement('div');
+  d.className=`msg msg-${role}`;
+  d.innerHTML=`<div class="msg-avatar">${role==='user'?'U':'AI'}</div>
+    <div class="msg-content">
+      <div class="msg-bubble${dim?' style="color:var(--text3)"':''}">${streaming?'<span class="stream-cursor"></span>':escHtml(text)}</div>
+      <div class="msg-meta-row">${streaming?'':'—'}</div>
+    </div>`;
+  area.appendChild(d);
+  area.scrollTop=area.scrollHeight;
+  return d.querySelector('.msg-bubble');
+}
+function updateBubble(el,text,streaming=true,err=false){
+  if(!el) return;
+  el.style.color=err?'var(--red)':'';
+  el.innerHTML=escHtml(text)+(streaming?'<span class="stream-cursor"></span>':'');
+  document.getElementById('chatArea').scrollTop=9999;
+}
+function clearChat(){_chat=[];_totTok={in:0,out:0};document.getElementById('chatArea').innerHTML='<div class="chat-empty" id="chatEmpty"><div class="chat-empty-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5,3 19,12 5,21"/></svg></div><div class="chat-empty-text">Configure a provider and send a message</div></div>';document.getElementById('playTokCount').textContent='';}
+
+// ══════════════════════════════════════════════════════════════
+//  LOGS
+// ══════════════════════════════════════════════════════════════
+let _logSearch='', _logProv='', _logStatus='', _selLog=null;
+function addLog(log){
+  log.id=Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const logs=getLogs(); logs.push(log); saveLogs(logs);
+  document.getElementById('logsBadge').textContent=logs.length;
+  addServerLog(log);
+  if(_page==='logs') renderLogs();
+}
+async function renderLogs(){
+  const logs=(await getServerLogs()).slice().reverse();
+  const provs=[...new Set(logs.map(l=>l.provider))];
+  const pf=document.getElementById('logProvFilter');
+  const cur=pf.value;
+  pf.innerHTML='<option value="">All providers</option>'+provs.map(id=>{const p=PROVIDERS.find(x=>x.id===id);return`<option value="${id}" ${cur===id?'selected':''}>${p?p.name:id}</option>`;}).join('');
+  const filtered=logs.filter(l=>{
+    const q=_logSearch.toLowerCase();
+    const prov=l.provider||'';
+    return(!q||(l.model||'').includes(q)||prov.includes(q)||(l.response||'').toLowerCase().includes(q))
+      &&(!_logProv||prov===_logProv)
+      &&(!_logStatus||l.status===_logStatus);
+  });
+  const list=document.getElementById('logsList');
+  if(!filtered.length){list.innerHTML='<div class="empty-state"><div class="empty-state-text">No logs match filter</div></div>';return;}
+  list.innerHTML=filtered.map(l=>{
+    const p=PROVIDERS.find(x=>x.id===l.provider);
+    return `<div class="log-row ${_selLog===l.id?'selected':''}" onclick="selectLog('${l.id}')" id="lr-${l.id}">
+      <div class="log-status-badge ${l.status==='error'?'method-err':'method-ok'}">${l.status==='error'?'ERR':'200'}</div>
+      <div class="log-center">
+        <div class="log-model">${l.model}</div>
+        <div class="log-provider-row"><span class="log-provider-name">${p?p.name:l.provider}</span></div>
+        <div class="log-tok-row"><span class="log-tok">↑<span>${l.inputTokens||0}</span></span><span class="log-tok">↓<span>${l.outputTokens||0}</span></span><span class="log-tok"><span>${l.latency}ms</span></span></div>
+      </div>
+      <div class="log-right"><div class="log-latency">${l.latency}ms</div><div class="log-time">${relTime(l.ts)}</div></div>
+    </div>`;
+  }).join('');
+}
+async function filterLogs(q){
+  if(q!==undefined) _logSearch=q;
+  _logProv=document.getElementById('logProvFilter').value;
+  _logStatus=document.getElementById('logStatusFilter').value;
+  renderLogs();
+}
+async function selectLog(id){
+  _selLog=id;
+  document.querySelectorAll('.log-row').forEach(r=>r.classList.remove('selected'));
+  document.getElementById('lr-'+id)?.classList.add('selected');
+  const logs=await getServerLogs(); const l=logs.find(x=>x.id===id); if(!l) return;
+  const p=PROVIDERS.find(x=>x.id===l.provider);
+  const tot=(l.inputTokens||0)+(l.outputTokens||0);
+  const inPct=tot?Math.round((l.inputTokens||0)/tot*100):50;
+  document.getElementById('logsDetail').innerHTML=`
+    <div class="detail-sec">
+      <div class="detail-sec-title">Summary</div>
+      <div class="detail-kv"><span class="detail-k">Provider</span><span class="detail-v">${p?p.name:l.provider}</span></div>
+      <div class="detail-kv"><span class="detail-k">Model</span><span class="detail-v">${l.model}</span></div>
+      <div class="detail-kv"><span class="detail-k">Status</span><span class="badge ${l.status==='success'?'badge-green':'badge-red'}">${l.status}</span></div>
+      <div class="detail-kv"><span class="detail-k">Latency</span><span class="detail-v">${l.latency}ms</span></div>
+      <div class="detail-kv"><span class="detail-k">Time</span><span class="detail-v">${new Date(l.ts).toLocaleString()}</span></div>
+    </div>
+    <div class="detail-sec">
+      <div class="detail-sec-title">Token Usage</div>
+      <div class="detail-kv"><span class="detail-k">Input</span><span class="detail-v text-accent">${l.inputTokens||0}</span></div>
+      <div class="detail-kv"><span class="detail-k">Output</span><span class="detail-v text-green">${l.outputTokens||0}</span></div>
+      <div class="detail-kv"><span class="detail-k">Total</span><span class="detail-v">${tot}</span></div>
+      <div class="tok-bar"><div class="tok-bar-in" style="width:${inPct}%"></div><div class="tok-bar-out" style="width:${100-inPct}%"></div></div>
+      <div class="tok-legend"><span class="tok-legend-item"><span class="tok-legend-dot" style="background:var(--accent)"></span>Input ${inPct}%</span><span class="tok-legend-item"><span class="tok-legend-dot" style="background:var(--green)"></span>Output ${100-inPct}%</span></div>
+    </div>
+    ${l.error?`<div class="detail-sec"><div class="detail-sec-title">Error</div><div class="code-block" style="color:var(--red)">${escHtml(l.error)}</div></div>`:''}
+    <div class="detail-sec">
+      <div class="detail-sec-title">Request</div>
+      <div class="code-block">${escHtml(JSON.stringify({model:l.model,temperature:l.request?.temp,max_tokens:l.request?.maxTok,stream:l.request?.stream,system:l.request?.system,messages:l.request?.messages},null,2))}</div>
+    </div>
+    <div class="detail-sec">
+      <div class="detail-sec-title">Response</div>
+      <div class="code-block">${escHtml(l.response||'—')}</div>
+    </div>
+    <div class="detail-sec" style="display:flex;gap:8px">
+      <button class="btn btn-default btn-sm" onclick="copyLogJson('${id}')">Copy JSON</button>
+      <button class="btn btn-default btn-sm" onclick="replayLog('${id}')">Replay in Playground</button>
+    </div>`;
+}
+async function copyLogJson(id){const logs=await getServerLogs();const l=logs.find(x=>x.id===id);if(l){navigator.clipboard.writeText(JSON.stringify(l,null,2));toast('Copied','green');}}
+async function replayLog(id){const logs=await getServerLogs();const l=logs.find(x=>x.id===id);if(!l) return;navigate('playground');setTimeout(()=>{document.getElementById('playProvider').value=l.provider;onPlayProviderChange();setTimeout(()=>{document.getElementById('playModel').value=l.model;if(l.request?.system) document.getElementById('playSystem').value=l.request.system;},50);},100);toast('Loaded in Playground','green');}
+async function clearLogs(period='all'){
+  document.getElementById('deleteLogMenu')?.classList.add('hidden');
+  saveLogs([]);
+  await clearServerLogs(period);
+  const remaining=(await getServerLogs()).length;
+  document.getElementById('logsBadge').textContent=remaining;
+  renderLogs();
+  document.getElementById('logsDetail').innerHTML='<div class="detail-empty">Select a log entry to inspect</div>';
+  const msgs={day:'logs older than 1 day','week':'logs older than 1 week','month':'logs older than 1 month',all:'all logs'};
+  toast('Deleted '+msgs[period],'green');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ANALYTICS
+// ══════════════════════════════════════════════════════════════
+async function refreshAnalytics(){
+  const logs=await getServerLogs();
+  const total=logs.length;
+  const errs=logs.filter(l=>l.status==='error').length;
+  const inTok=logs.reduce((a,l)=>a+(l.inputTokens||0),0);
+  const outTok=logs.reduce((a,l)=>a+(l.outputTokens||0),0);
+  const lats=logs.map(l=>l.latency||0).filter(Boolean);
+  const avgLat=lats.length?Math.round(lats.reduce((a,b)=>a+b,0)/lats.length):0;
+  document.getElementById('an-total').textContent=total.toLocaleString();
+  document.getElementById('an-latency').textContent=avgLat?avgLat+'ms':'—';
+  document.getElementById('an-tokens').textContent=fmtTok(inTok+outTok);
+  document.getElementById('an-success').textContent=total?Math.round((total-errs)/total*100)+'%':'—';
+  // Bar chart 12h
+  const now=Date.now();
+  const hours=Array.from({length:12},(_,i)=>({label:new Date(now-(11-i)*3600000).getHours()+'h',count:0,errs:0}));
+  logs.forEach(l=>{const age=(now-new Date(l.ts))/3600000;const b=Math.floor(11-age);if(b>=0&&b<12){hours[b].count++;if(l.status==='error')hours[b].errs++;}});
+  const maxC=Math.max(...hours.map(h=>h.count),1);
+  document.getElementById('anBarChart').innerHTML=hours.map((h,i)=>`<div class="bc-bar" style="height:${Math.max(3,Math.round(h.count/maxC*100))}%;background:${i===11?'var(--accent)':'var(--bg3)'};border:1px solid ${i===11?'var(--accent-border)':'var(--border)'};" title="${h.count} req · ${h.errs} err"></div>`).join('');
+  document.getElementById('anBarLabels').innerHTML=hours.map(h=>`<div class="bc-label">${h.label}</div>`).join('');
+  // Provider breakdown
+  const pc={};logs.forEach(l=>{pc[l.provider]=(pc[l.provider]||0)+1;});
+  const provRows=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('anProviderBreakdown').innerHTML=provRows.length?provRows.map(([id,cnt],i)=>{const p=PROVIDERS.find(x=>x.id===id);const pct=Math.round(cnt/total*100);return`<div class="donut-legend-item"><div class="donut-color" style="background:${PROVIDER_COLORS[i%PROVIDER_COLORS.length]}"></div><div class="donut-label">${p?p.name:id}</div><div class="donut-pct">${pct}%</div></div><div class="donut-bar-wrap"><div class="donut-bar-fill" style="width:${pct}%;background:${PROVIDER_COLORS[i%PROVIDER_COLORS.length]}"></div></div>`;}).join(''):'<div class="text-sm text-muted">No data</div>';
+  // Model table
+  const mt={};logs.forEach(l=>{const k=l.model+'::'+l.provider;if(!mt[k]) mt[k]={model:l.model,provider:l.provider,reqs:0,inTok:0,outTok:0,lats:[]};mt[k].reqs++;mt[k].inTok+=l.inputTokens||0;mt[k].outTok+=l.outputTokens||0;mt[k].lats.push(l.latency||0);});
+  const rows=Object.values(mt).sort((a,b)=>b.reqs-a.reqs);
+  document.getElementById('anModelBody').innerHTML=rows.length?rows.map(r=>{const p=PROVIDERS.find(x=>x.id===r.provider);const al=r.lats.length?Math.round(r.lats.reduce((a,b)=>a+b,0)/r.lats.length):0;return`<tr><td class="text-mono">${r.model}</td><td>${p?p.name:r.provider}</td><td class="text-mono" style="text-align:right">${r.reqs}</td><td class="text-mono text-accent" style="text-align:right">${fmtTok(r.inTok)}</td><td class="text-mono text-green" style="text-align:right">${fmtTok(r.outTok)}</td><td class="text-mono" style="text-align:right">${al}ms</td></tr>`;}).join(''):'<tr><td colspan="6" style="padding:20px;text-align:center;color:var(--text3)">No data</td></tr>';
+  // Errors
+  const errLogs=logs.filter(l=>l.status==='error').slice(-5).reverse();
+  document.getElementById('anErrCount').textContent=errs;
+  document.getElementById('anErrorList').innerHTML=errLogs.length?errLogs.map(l=>{const p=PROVIDERS.find(x=>x.id===l.provider);return`<div style="background:var(--red-dim);border:1px solid var(--red-border);border-radius:var(--r);padding:9px 12px;margin-bottom:6px"><div class="flex items-center justify-between" style="margin-bottom:3px"><span class="text-sm fw-600 text-red">${p?p.name:l.provider} · ${l.model}</span><span class="text-xs text-mono text-dim">${relTime(l.ts)}</span></div><div class="text-xs text-mono" style="color:var(--text2)">${escHtml((l.error||'Unknown').slice(0,120))}</div></div>`;}).join(''):'<div class="text-sm text-muted">No errors</div>';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════════════
+let _settingsTab='connection';
+function setSettingsTab(tab){
+  _settingsTab=tab;
+  document.querySelectorAll('.settings-nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('stab-'+tab)?.classList.add('active');
+  renderSettings(tab);
+}
+function renderSettings(tab){
+  const s=getState();
+  const panel=document.getElementById('settingsPanel');
+  if(tab==='connection'){
+    panel.innerHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Proxy Connection</div>
+        <div class="field"><div class="field-label">Proxy URL</div>
+          <input class="input input-mono" id="cfgProxyUrl" value="${escAttr(s.proxyUrl||'http://localhost:4000')}" placeholder="http://localhost:4000">
+          <div class="text-xs text-muted mt-4">The URL where your Python FastAPI proxy is running</div>
+        </div>
+        <div class="field mt-12"><div class="field-label">Health check interval</div>
+          <select class="select" id="cfgHealthInterval">
+            <option value="5000" ${s.healthInterval===5000?'selected':''}>Every 5s</option>
+            <option value="10000" ${s.healthInterval===10000?'selected':''}>Every 10s</option>
+            <option value="30000" ${s.healthInterval===30000?'selected':''}>Every 30s</option>
+            <option value="0" ${s.healthInterval===0?'selected':''}>Disabled</option>
+          </select>
+        </div>
+        <div class="flex gap-8 mt-12">
+          <button class="btn btn-default btn-sm" onclick="checkHealth()">Test connection</button>
+          <button class="btn btn-primary btn-sm" onclick="saveConnectionSettings()">Save</button>
+        </div>
+      </div>`;
+  } else if(tab==='appearance'){
+    panel.innerHTML=`<div class="settings-section"><div class="settings-section-title">Appearance</div><div class="text-sm text-muted">Currently using dark mode. Light mode coming soon.</div></div>`;
+  } else if(tab==='data'){
+    panel.innerHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Data Management</div>
+        <div class="setting-row"><div class="setting-info"><div class="setting-label">Export logs</div><div class="setting-desc">Download all logs as JSON</div></div><div class="setting-control"><button class="btn btn-default btn-sm" onclick="exportLogs()">Export</button></div></div>
+        <div class="setting-row"><div class="setting-info"><div class="setting-label">Export config</div><div class="setting-desc">Download provider configuration</div></div><div class="setting-control"><button class="btn btn-default btn-sm" onclick="exportConfig()">Export</button></div></div>
+        <div class="setting-row"><div class="setting-info"><div class="setting-label">Import config</div><div class="setting-desc">Load a previously exported config</div></div><div class="setting-control"><button class="btn btn-default btn-sm" onclick="document.getElementById('importFile').click()">Import</button><input type="file" id="importFile" accept=".json" class="hidden" onchange="importConfig(this)"></div></div>
+        <div class="setting-row" style="border:1px solid var(--red-border);border-radius:var(--r);padding:10px 12px;margin-top:8px"><div class="setting-info"><div class="setting-label text-red">Clear all data</div><div class="setting-desc">Delete all logs, keys, and settings</div></div><div class="setting-control"><button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear all</button></div></div>
+      </div>`;
+  } else if(tab==='about'){
+    panel.innerHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">About ProxyLens</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="detail-kv"><span class="detail-k">Version</span><span class="detail-v">1.0.0</span></div>
+          <div class="detail-kv"><span class="detail-k">Storage</span><span class="detail-v">localStorage</span></div>
+          <div class="detail-kv"><span class="detail-k">Proxy port</span><span class="detail-v text-mono">4000</span></div>
+        </div>
+        <div class="text-sm text-muted mt-12">ProxyLens is a local dashboard for your OpenAI-compatible proxy server. All data is stored in your browser's localStorage.</div>
+      </div>`;
+  }
+}
+function saveConnectionSettings(){
+  const url=document.getElementById('cfgProxyUrl')?.value.trim();
+  const iv=parseInt(document.getElementById('cfgHealthInterval')?.value||'10000');
+  setState(s=>{s.proxyUrl=url;s.healthInterval=iv;});
+  document.getElementById('statusUrl').textContent=url;
+  startHealthCheck();
+  toast('Settings saved','green');
+}
+function exportLogs(){const logs=getLogs();const a=document.createElement('a');a.href='data:text/json,'+encodeURIComponent(JSON.stringify(logs,null,2));a.download='proxylens-logs.json';a.click();toast('Logs exported','green');}
+function exportConfig(){const s=getState();const a=document.createElement('a');a.href='data:text/json,'+encodeURIComponent(JSON.stringify(s,null,2));a.download='proxylens-config.json';a.click();toast('Config exported','green');}
+function importConfig(input){const f=input.files[0];if(!f) return;const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);if(d.providers){S.set('state',d);toast('Config imported — reload to apply','green');}else toast('Invalid config file','red');}catch{toast('Parse error','red');}};r.readAsText(f);}
+function clearAllData(){if(!confirm('Delete all logs, API keys and settings?')) return;localStorage.clear();location.reload();}
+
+// ══════════════════════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.remove('hidden');}
+function closeModal(id){document.getElementById(id).classList.add('hidden');}
+
+// ══════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════
+function toast(msg, type='green', ms=3000){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  const color=type==='red'?'var(--red)':type==='amber'?'var(--amber)':'var(--green)';
+  t.className='toast';
+  t.innerHTML=`<div class="toast-dot" style="background:${color}"></div><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},ms);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════
+function fmtTok(n){if(n>=1e6) return(n/1e6).toFixed(1)+'M';if(n>=1e3) return(n/1e3).toFixed(1)+'K';return String(n);}
+function relTime(iso){const d=new Date(iso);const diff=Date.now()-d;if(diff<60000) return Math.floor(diff/1000)+'s ago';if(diff<3600000) return Math.floor(diff/60000)+'m ago';return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function maskKey(v){if(!v||v.length<8) return '••••••••';return v.slice(0,6)+'••••••••'+v.slice(-4);}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+function escAttr(s){return String(s).replace(/"/g,'&quot;');}
+function copyToClip(encoded){navigator.clipboard.writeText(decodeURIComponent(encoded));toast('Copied to clipboard','green');}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+async function init(){
+  const s=getState();
+  document.getElementById('statusUrl').textContent=s.proxyUrl||'http://localhost:4000';
+  const serverLogs = await getServerLogs();
+  document.getElementById('logsBadge').textContent=serverLogs.length;
+  startHealthCheck();
+  await refreshDashboard();
+  syncActiveConfig();
+}
+document.addEventListener('DOMContentLoaded',init);
+document.addEventListener('click',function(e){
+  const menu=document.getElementById('deleteLogMenu');
+  if(menu&&!menu.classList.contains('hidden')&&!e.target.closest('#deleteLogMenu')&&!e.target.closest('[onclick*="deleteLogMenu"]'))
+    menu.classList.add('hidden');
+});
+</script>
+</body>
+</html>
