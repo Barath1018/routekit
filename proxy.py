@@ -452,5 +452,6 @@ async def messages(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
-    print("\n  ProxyLens running at http://localhost:4000\n")
-    uvicorn.run(app, host="0.0.0.0", port=4000)
+    port = int(os.environ.get("PORT", 4000))
+    print(f"\n  ProxyLens running at http://localhost:{port}\n")
+    uvicorn.run(app, host="0.0.0.0", port=port)

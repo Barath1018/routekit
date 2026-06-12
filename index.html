@@ -365,7 +365,7 @@ html,body{height:100%;background:var(--bg0);color:var(--text);font-family:var(--
   <div class="topbar-center">
     <div class="server-url-badge" onclick="navigate('settings');setSettingsTab('connection')">
       <div class="pulse-dot" id="statusDot"></div>
-      <span id="statusUrl">http://localhost:4000</span>
+      <span id="statusUrl"></span>
     </div>
     <span id="statusLabel" class="text-xs text-muted">checking...</span>
   </div>
@@ -742,7 +742,7 @@ function getState(){
   return S.get('state') || {
     selectedProvider: null,
     providers: {},
-    proxyUrl: 'http://localhost:4000',
+    proxyUrl: window.location.origin,
     healthInterval: 10000,
     theme: 'dark',
   };
@@ -789,7 +789,7 @@ async function navigate(page){
 let _healthTimer = null;
 async function checkHealth(){
   const s = getState();
-  const url = s.proxyUrl || 'http://localhost:4000';
+  const url = s.proxyUrl || window.location.origin;
   document.getElementById('statusUrl').textContent = url;
   const dot = document.getElementById('statusDot');
   const lbl = document.getElementById('statusLabel');
@@ -836,7 +836,7 @@ async function refreshDashboard(){
   document.getElementById('ds-output').textContent = fmtTok(outTok);
   document.getElementById('ds-errors').textContent = total?Math.round(errors/total*100)+'%':'0%';
   document.getElementById('ds-errors-sub').textContent = errors+' errors';
-  const proxyUrl = s.proxyUrl||'http://localhost:4000';
+  const proxyUrl = s.proxyUrl||window.location.origin;
   document.getElementById('ds-proxy-url').textContent = proxyUrl;
   const prov = PROVIDERS.find(p=>p.id===s.selectedProvider);
   document.getElementById('ds-active-provider').textContent = prov?prov.name:'None';
@@ -1173,7 +1173,7 @@ async function sendMessage(){
   appendBubble('user',userText);
   const body={model,messages:_chat.slice(),max_tokens:maxTok,temperature:temp,stream};
   if(system) body.system=system;
-  const proxyUrl=s.proxyUrl||'http://localhost:4000';
+  const proxyUrl=s.proxyUrl||window.location.origin;
   const provDef=PROVIDERS.find(x=>x.id===pid);const pc=s.providers[pid];const baseUrl=(pc&&pc.baseUrl?pc.baseUrl:provDef?provDef.url:'').replace(/\/+$/,'');console.log('[send] pid='+pid+' baseUrl='+baseUrl+' key='+apiKey.slice(0,8));const hdrs={'Content-Type':'application/json','x-api-key':apiKey==='__none__'?'no-key':apiKey};if(baseUrl) hdrs['x-base-url']=baseUrl;
   const t0=Date.now();
   _sending=true;
@@ -1404,7 +1404,7 @@ function renderSettings(tab){
       <div class="settings-section">
         <div class="settings-section-title">Proxy Connection</div>
         <div class="field"><div class="field-label">Proxy URL</div>
-          <input class="input input-mono" id="cfgProxyUrl" value="${escAttr(s.proxyUrl||'http://localhost:4000')}" placeholder="http://localhost:4000">
+          <input class="input input-mono" id="cfgProxyUrl" value="${escAttr(s.proxyUrl||window.location.origin)}" placeholder="${window.location.origin}">
           <div class="text-xs text-muted mt-4">The URL where your Python FastAPI proxy is running</div>
         </div>
         <div class="field mt-12"><div class="field-label">Health check interval</div>
@@ -1491,7 +1491,7 @@ function copyToClip(encoded){navigator.clipboard.writeText(decodeURIComponent(en
 // ══════════════════════════════════════════════════════════════
 async function init(){
   const s=getState();
-  document.getElementById('statusUrl').textContent=s.proxyUrl||'http://localhost:4000';
+  document.getElementById('statusUrl').textContent=s.proxyUrl||window.location.origin;
   const serverLogs = await getServerLogs();
   document.getElementById('logsBadge').textContent=serverLogs.length;
   startHealthCheck();
