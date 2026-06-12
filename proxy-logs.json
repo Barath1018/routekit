@@ -1,0 +1,204 @@
+[
+  {
+    "ts": "2026-06-12T17:57:45.980274",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T17:58:48.214336",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T17:59:47.645078",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:03:26.404938",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:10:31.058649",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:11:26.289754",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:12:23.245818",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 1,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:13:16.609213",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:14:10.862393",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:15:32.603038",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "error": "",
+    "latency": 22801,
+    "inputTokens": 232901,
+    "outputTokens": 241
+  },
+  {
+    "ts": "2026-06-12T18:15:40.074989",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:19:35.233705",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:46:14.607435",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:47:08.749244",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:48:01.901486",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:48:57.367770",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:49:52.439943",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:50:47.308200",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:51:42.689173",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:52:35.095437",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:53:41.992152",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "error": "",
+    "latency": 14308,
+    "inputTokens": 236298,
+    "outputTokens": 111
+  },
+  {
+    "ts": "2026-06-12T18:53:43.701823",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:54:36.233982",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:55:29.350734",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  {
+    "ts": "2026-06-12T18:56:22.136387",
+    "model": "mimo-v2.5-free",
+    "status": "success",
+    "latency": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  }
+]
